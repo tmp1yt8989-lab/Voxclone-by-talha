@@ -62,15 +62,26 @@ function formatFirebasePopupError(err: unknown): string {
   return err instanceof Error ? err.message : "Google Sign-In failed.";
 }
 
+const SAVED_LOGIN_ID_KEY = "harclone_saved_login_id";
+
+function loadSavedLoginId(): string {
+  try {
+    return localStorage.getItem(SAVED_LOGIN_ID_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
 export default function AuthGate({ onAuthenticated }: AuthGateProps) {
   const [mode, setMode] = useState<AuthMode>("signin");
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Sign In fields (accepts Username OR Gmail + Password)
-  const [loginIdentifier, setLoginIdentifier] = useState("");
+  const [loginIdentifier, setLoginIdentifier] = useState<string>(() => loadSavedLoginId());
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState<boolean>(true);
 
   // Sign Up fields (first-time Gmail + Password + Username)
   const [signupEmail, setSignupEmail] = useState("");
@@ -80,6 +91,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
 
   // First-time Google setup state
   const [googleSetupToken, setGoogleSetupToken] = useState("");
+  const [googleIdToken, setGoogleIdToken] = useState("");
   const [googleEmail, setGoogleEmail] = useState("");
   const [googleDisplayName, setGoogleDisplayName] = useState("");
   const [googleUsername, setGoogleUsername] = useState("");
@@ -91,9 +103,22 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
   const [recoveredUsername, setRecoveredUsername] = useState("");
   const [recoveredEmailConfirmed, setRecoveredEmailConfirmed] = useState("");
   const [recoveryToken, setRecoveryToken] = useState("");
+  const [recoveryGoogleIdToken, setRecoveryGoogleIdToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [copiedUsername, setCopiedUsername] = useState(false);
+
+  const persistRememberedIdentifier = (identifierValue: string) => {
+    try {
+      if (rememberMe && identifierValue.trim()) {
+        localStorage.setItem(SAVED_LOGIN_ID_KEY, identifierValue.trim());
+      } else if (!rememberMe) {
+        localStorage.removeItem(SAVED_LOGIN_ID_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const switchMode = (nextMode: AuthMode) => {
     setError(null);
@@ -110,7 +135,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
       const res = await apiFetch("/api/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
+        body: JSON.stringify({ idToken, rememberMe }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -118,6 +143,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
       }
 
       if (data.authenticated && data.user && data.token) {
+        persistRememberedIdentifier(data.user.email || data.user.username || "");
         void syncVerifiedUserProfileToFirestore({
           username: data.user.username,
           displayName: data.user.displayName,
@@ -129,6 +155,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
 
       if (data.needsSetup && data.setupToken) {
         setGoogleSetupToken(data.setupToken);
+        setGoogleIdToken(idToken);
         setGoogleEmail(data.email || cred.user.email || "");
         setGoogleDisplayName(data.displayName || cred.user.displayName || "");
         setGoogleUsername(data.suggestedUsername || "");
@@ -148,7 +175,8 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
   const handleSignInSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!loginIdentifier.trim() || !loginPassword) {
+    const trimmedId = loginIdentifier.trim();
+    if (!trimmedId || !loginPassword) {
       setError("Please enter your username or Gmail and your password.");
       return;
     }
@@ -159,14 +187,16 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          identifier: loginIdentifier.trim(),
+          identifier: trimmedId,
           password: loginPassword,
+          rememberMe,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.user || !data.token) {
         throw new Error(data.error || "Sign in failed.");
       }
+      persistRememberedIdentifier(trimmedId);
       onAuthenticated(data.user, data.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
@@ -203,12 +233,14 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
           email,
           password: signupPassword,
           username,
+          rememberMe,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.user || !data.token) {
         throw new Error(data.error || "Account creation failed.");
       }
+      persistRememberedIdentifier(email);
       onAuthenticated(data.user, data.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create account.");
@@ -238,14 +270,17 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           setupToken: googleSetupToken,
+          idToken: googleIdToken,
           username,
           password: googlePassword,
+          rememberMe,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.user || !data.token) {
         throw new Error(data.error || "Could not finish Google account setup.");
       }
+      persistRememberedIdentifier(data.user.email || username);
       void syncVerifiedUserProfileToFirestore({
         username: data.user.username,
         displayName: data.user.displayName || googleDisplayName,
@@ -293,6 +328,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
       setRecoveredUsername(data.username || "");
       setRecoveredEmailConfirmed(data.email || trimmedEmail);
       setRecoveryToken(data.recoveryToken || "");
+      setRecoveryGoogleIdToken(idToken);
       setNewPassword("");
     } catch (err) {
       setError(formatFirebasePopupError(err));
@@ -316,6 +352,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           recoveryToken,
+          idToken: recoveryGoogleIdToken,
           newPassword,
         }),
       });
@@ -323,6 +360,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
       if (!res.ok || !data.user || !data.token) {
         throw new Error(data.error || "Could not reset password.");
       }
+      persistRememberedIdentifier(data.user.email || recoveredEmailConfirmed || "");
       onAuthenticated(data.user, data.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Password reset failed.");
@@ -345,30 +383,88 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between px-6 py-3.5">
-          <div className="inline-flex items-baseline gap-2">
-            <span className="font-display text-lg font-bold tracking-tight text-slate-900">
-              VoxClone Studio
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-3.5">
+          <div className="inline-flex items-baseline gap-2 min-w-0">
+            <span className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap">
+              Harclone Studio
             </span>
-            <span className="text-[11px] font-medium text-slate-400 select-none">
+            <span className="hidden sm:inline text-[11px] font-medium text-slate-400 select-none whitespace-nowrap">
               · Tashfiq Ahsan Talha
             </span>
           </div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
-            <ShieldCheck className="h-4 w-4 text-blue-600" />
-            <span>Sign in required to access Studio</span>
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 shrink-0">
+            <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0" />
+            <span className="sm:hidden">Sign in required</span>
+            <span className="hidden sm:inline">Sign in required to access Studio</span>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[440px]">
-          <div className="rounded-2xl border border-slate-200 bg-white p-7 sm:p-8 shadow-sm">
+      <main className="flex-1 flex items-center justify-center px-3.5 sm:px-6 py-6 sm:py-10">
+        <div className="mx-auto w-full max-w-[1040px] grid grid-cols-1 lg:grid-cols-[1fr_440px] items-center gap-8 lg:gap-12">
+          <section className="order-2 lg:order-1 flex flex-col gap-5 text-left">
+            <div className="space-y-3">
+              <p className="font-mono-num text-xs font-semibold uppercase tracking-wider text-blue-600">
+                Harclone Studio · Herclone Voice Engine
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-tight">
+                Clone vocal styles from any video and narrate in seconds.
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed text-slate-600 max-w-xl">
+                Harclone Studio (Herclone Studio) extracts speaker pace, pitch, and vocal
+                timbre from uploaded clips or public YouTube links so you can generate
+                expressive Bangla, Hindi, English, and multilingual voiceovers with synced
+                Shorts subtitles.
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+              <div className="rounded-xl border border-slate-200/90 bg-white p-4">
+                <dt className="text-xs font-semibold text-slate-900">
+                  Reference Video &amp; YouTube Cloning
+                </dt>
+                <dd className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Upload MP4/MP3/WAV clips or paste a YouTube URL to build custom vocal
+                  profiles with noise reduction.
+                </dd>
+              </div>
+              <div className="rounded-xl border border-slate-200/90 bg-white p-4">
+                <dt className="text-xs font-semibold text-slate-900">
+                  Bangla, Horror, Cartoon &amp; Celebrity Voices
+                </dt>
+                <dd className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Built-in Bangla Horror narration, multilingual creators, cartoon, and
+                  public figure styles labeled by language.
+                </dd>
+              </div>
+              <div className="rounded-xl border border-slate-200/90 bg-white p-4">
+                <dt className="text-xs font-semibold text-slate-900">
+                  Batch Script Queue &amp; ZIP Export
+                </dt>
+                <dd className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Import CSV/TXT scripts, track overall progress in real time, and download
+                  all generated takes at once.
+                </dd>
+              </div>
+              <div className="rounded-xl border border-slate-200/90 bg-white p-4">
+                <dt className="text-xs font-semibold text-slate-900">
+                  Waveform Trimmer &amp; Shorts Subtitles
+                </dt>
+                <dd className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Trim audio directly on the waveform and export word-by-word .SRT and .ASS
+                  subtitles for Reels and Shorts.
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <div className="order-1 lg:order-2 w-full max-w-[440px] mx-auto">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm">
             {mode === "signin" && (
               <>
-                <div className="mb-6">
-                  <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-                    Sign in to VoxClone Studio
+                <div className="mb-5 sm:mb-6">
+                  <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                    Sign in to Harclone Studio
                   </h1>
                   <p className="mt-1.5 text-sm text-slate-500">
                     Access your voice models, YouTube cloning, and narration studio.
@@ -415,6 +511,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
                       <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input
                         id="login-identifier"
+                        name="username"
                         type="text"
                         autoComplete="username"
                         value={loginIdentifier}
@@ -426,7 +523,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
                       <label
                         htmlFor="login-password"
                         className="block text-xs font-semibold text-slate-700"
@@ -452,6 +549,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
                       <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input
                         id="login-password"
+                        name="password"
                         type={showLoginPassword ? "text" : "password"}
                         autoComplete="current-password"
                         value={loginPassword}
@@ -473,6 +571,26 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
                       </button>
                     </div>
                   </div>
+
+                  <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setRememberMe(checked);
+                        if (!checked) {
+                          try {
+                            localStorage.removeItem(SAVED_LOGIN_ID_KEY);
+                          } catch {
+                            // Ignore
+                          }
+                        }
+                      }}
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Remember my sign-in info</span>
+                  </label>
 
                   <button
                     type="submit"
@@ -650,9 +768,9 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
                 </button>
 
                 <div className="mb-5">
-                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 mb-3">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>Google verified: {googleEmail}</span>
+                  <div className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 mb-3">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Google verified: {googleEmail}</span>
                   </div>
                   <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
                     Set your Username &amp; Password
@@ -799,12 +917,12 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
                 ) : (
                   <div className="space-y-4">
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <div className="text-[11px] font-medium text-emerald-700">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[11px] font-medium text-emerald-700 truncate">
                             Account found for {recoveredEmailConfirmed}
                           </div>
-                          <div className="mt-1 text-sm font-bold text-slate-900">
+                          <div className="mt-1 text-sm font-bold text-slate-900 truncate">
                             Username: <span className="font-mono">@{recoveredUsername}</span>
                           </div>
                         </div>
@@ -875,6 +993,7 @@ export default function AuthGate({ onAuthenticated }: AuthGateProps) {
                 )}
               </>
             )}
+            </div>
           </div>
         </div>
       </main>

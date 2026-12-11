@@ -110,6 +110,8 @@ export default function LibraryPanel({
       if (!q) return true;
       return (
         v.name.toLowerCase().includes(q) ||
+        v.id.toLowerCase().includes(q) ||
+        (v.groupHeading || "").toLowerCase().includes(q) ||
         lang.toLowerCase().includes(q) ||
         cat.toLowerCase().includes(q) ||
         v.recommendedBaseVoice.toLowerCase().includes(q) ||
@@ -178,7 +180,7 @@ export default function LibraryPanel({
   const handleDownloadTakeAudio = (take: GeneratedTake) => {
     if (!take.audioUrl) return;
     const ext = getExtForMime(take.mimeType);
-    const safeName = (take.title || take.voiceUsed || "voxclone-take")
+    const safeName = (take.title || take.voiceUsed || "harclone-take")
       .replace(/[^a-zA-Z0-9._-]/g, "_")
       .toLowerCase();
     const link = document.createElement("a");
@@ -192,7 +194,7 @@ export default function LibraryPanel({
   const handleDownloadSubtitle = (take: GeneratedTake, format: "srt" | "ass") => {
     if (!take.subtitles) return;
     const content = format === "ass" ? take.subtitles.ass : take.subtitles.srt;
-    const safeName = (take.title || "voxclone-take")
+    const safeName = (take.title || "harclone-take")
       .replace(/[^a-zA-Z0-9._-]/g, "_")
       .toLowerCase();
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
@@ -209,7 +211,7 @@ export default function LibraryPanel({
   return (
     <section
       id="library"
-      className="rounded-xl border border-slate-200/90 bg-white p-6 flex flex-col gap-5"
+      className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 min-w-0"
     >
       <audio
         ref={audioRef}
@@ -218,27 +220,27 @@ export default function LibraryPanel({
       />
 
       {/* Section Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">Library</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-lg font-semibold text-slate-900">Library</h2>
           <p className="mt-0.5 text-xs text-slate-500">
             Browse and reuse saved narration scripts, voice models, and archived audio takes.
           </p>
         </div>
 
-        <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 shrink-0">
+        <div className="grid grid-cols-3 sm:flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 w-full sm:w-auto shrink-0">
           {(
             [
               { id: "scripts", label: `Scripts (${scripts.length})` },
               { id: "voices", label: `Voices (${voices.length})` },
-              { id: "audio", label: `Saved Audio (${savedTakes.length})` },
+              { id: "audio", label: `Audio (${savedTakes.length})` },
             ] as const
           ).map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors font-mono-num whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[36px] sm:min-h-0 rounded-md px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium transition-colors font-mono-num whitespace-nowrap truncate cursor-pointer ${
                 activeTab === tab.id
                   ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -251,8 +253,8 @@ export default function LibraryPanel({
       </div>
 
       {/* Search + Contextual Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 flex-1 min-w-0">
           <input
             type="search"
             value={searchQuery}
@@ -264,17 +266,17 @@ export default function LibraryPanel({
                   ? "Search voice models..."
                   : "Search saved audio..."
             }
-            className="h-8 w-full sm:w-56 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            className="h-9 sm:h-8 w-full sm:w-56 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
           />
 
           {activeTab === "scripts" && (
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap max-w-full">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setScriptCategory(cat)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[32px] sm:min-h-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     scriptCategory === cat
                       ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -287,12 +289,12 @@ export default function LibraryPanel({
           )}
 
           {activeTab === "voices" && (
-            <>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 max-w-full">
               <select
                 aria-label="Filter library voices by language"
                 value={voiceLanguage}
                 onChange={(e) => setVoiceLanguage(e.target.value)}
-                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none cursor-pointer"
+                className="h-9 sm:h-8 w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none cursor-pointer"
               >
                 {voiceLanguages.map((lang) => (
                   <option key={lang} value={lang}>
@@ -301,13 +303,13 @@ export default function LibraryPanel({
                 ))}
               </select>
 
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap max-w-full">
                 {voiceCategories.map((cat) => (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => setVoiceCategory(cat)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[32px] sm:min-h-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       voiceCategory === cat
                         ? "bg-slate-900 text-white"
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -317,7 +319,7 @@ export default function LibraryPanel({
                   </button>
                 ))}
               </div>
-            </>
+            </div>
           )}
         </div>
 
@@ -328,7 +330,7 @@ export default function LibraryPanel({
               setNewScriptBody(currentScriptText);
               setShowNewScriptForm((v) => !v);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[36px] sm:min-h-0 self-start sm:self-auto items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             {showNewScriptForm ? "Cancel" : "New Script"}
@@ -339,7 +341,7 @@ export default function LibraryPanel({
           <button
             type="button"
             onClick={() => setShowNewVoiceForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[36px] sm:min-h-0 self-start sm:self-auto items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             {showNewVoiceForm ? "Cancel" : "Save Studio Voice"}
@@ -516,6 +518,11 @@ export default function LibraryPanel({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {voice.groupHeading && (
+                          <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                            {voice.groupHeading}
+                          </span>
+                        )}
                         <span className="font-semibold text-slate-900">{voice.name}</span>
                         <span
                           className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${getLanguageTagClasses(
@@ -545,12 +552,12 @@ export default function LibraryPanel({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                       {canPreview && (
                         <button
                           type="button"
                           onClick={() => togglePlayAudio(voice.id, voice.referenceAudioUrl)}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+                          className="inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           {isPlaying ? (
                             <Pause className="h-3.5 w-3.5" />
@@ -564,7 +571,7 @@ export default function LibraryPanel({
                       <button
                         type="button"
                         onClick={() => onSelectVoice(voice)}
-                        className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
                             ? "bg-slate-900 text-white"
                             : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900"
@@ -578,7 +585,7 @@ export default function LibraryPanel({
                           type="button"
                           onClick={() => onDeleteVoice(voice.id)}
                           aria-label={`Delete ${voice.name}`}
-                          className="inline-flex items-center justify-center rounded-md p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

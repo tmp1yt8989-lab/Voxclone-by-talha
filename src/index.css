@@ -7,12 +7,15 @@
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   }
 
-  html {
+  html,
+  body {
     font-family: var(--font-body);
     background-color: #f8fafc;
     color: #0f172a;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -25,21 +28,31 @@
   }
 }
 
+/* Hide scrollbars cleanly for horizontal pill scrollers on mobile/tablet */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Custom range slider for audio studio controls */
 input[type="range"].studio-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
   background: #e2e8f0;
   outline: none;
+  touch-action: pan-y;
 }
 
 input[type="range"].studio-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #2563eb;
   border: 2px solid #ffffff;
@@ -53,8 +66,8 @@ input[type="range"].studio-slider::-webkit-slider-thumb:hover {
 }
 
 input[type="range"].studio-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #2563eb;
   border: 2px solid #ffffff;

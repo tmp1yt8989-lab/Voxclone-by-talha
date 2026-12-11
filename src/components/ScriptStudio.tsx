@@ -12,6 +12,10 @@ const BASE_VOICES: { id: AllowedVoice; note: string }[] = [
 
 const SAMPLE_SCRIPTS: { label: string; text: string }[] = [
   {
+    label: "তালহা (বাংলা)",
+    text: "এই সাতজন একসাথে হলে মানুষ শুধু একটাই কথা বলে। আমি তালহা। একা থাকলে একদম চুপ, আর বন্ধুরা পাশে থাকলে কনফিডেন্স আসমানে।",
+  },
+  {
     label: "Story Hook",
     text: "In this city, every mirror showed your future for five seconds. Nobody dared to look twice, until a kid named Leo noticed his reflection wasn't copying him anymore.",
   },
@@ -35,6 +39,10 @@ const SAMPLE_SCRIPTS: { label: string; text: string }[] = [
     label: "Hattori HI",
     text: "डिन-डिन-डिन! चिंता मत करो केनिची, मैं हूँ न तुम्हारा दोस्त निंजा हथौड़ी!",
   },
+  {
+    label: "Bangla Horror",
+    text: "গভীর রাত। বাইরে ঝমঝম করে বৃষ্টি পড়ছে, আর ঠিক তখনই পুরোনো বাড়ির সিঁড়ির নিচে কার যেন ধীর পায়ের শব্দ শোনা গেল...",
+  },
 ];
 
 interface ScriptStudioProps {
@@ -49,6 +57,8 @@ interface ScriptStudioProps {
   onChangeVoiceName: (v: AllowedVoice) => void;
   stylePrompt: string;
   onChangeStylePrompt: (val: string) => void;
+  voiceInstruction: string;
+  onChangeVoiceInstruction: (val: string) => void;
   pace: number;
   onChangePace: (val: number) => void;
   pitchSemitones: number;
@@ -62,6 +72,9 @@ interface ScriptStudioProps {
   isStereo: boolean;
   onChangeIsStereo: (val: boolean) => void;
   maxWordsPerGeneration: number | null;
+  maxWordsPerDay?: number | null;
+  dailyWordsUsed?: number;
+  quotaPeriod?: "daily" | "monthly";
   allowOgg: boolean;
   allowStereo: boolean;
   planName: string;
@@ -87,6 +100,8 @@ export default function ScriptStudio({
   onChangeVoiceName,
   stylePrompt,
   onChangeStylePrompt,
+  voiceInstruction,
+  onChangeVoiceInstruction,
   pace,
   onChangePace,
   pitchSemitones,
@@ -100,6 +115,9 @@ export default function ScriptStudio({
   isStereo,
   onChangeIsStereo,
   maxWordsPerGeneration,
+  maxWordsPerDay = null,
+  dailyWordsUsed = 0,
+  quotaPeriod = "monthly",
   allowOgg,
   allowStereo,
   planName,
@@ -118,8 +136,13 @@ export default function ScriptStudio({
   const words = scriptText.trim() ? scriptText.trim().split(/\s+/).filter(Boolean).length : 0;
   const estimatedSeconds = words > 0 ? Math.max(1, Math.round((words / (175 * pace)) * 60)) : 0;
   const activeVoiceNote = BASE_VOICES.find((v) => v.id === voiceName)?.note || "";
-  const exceedsWordLimit =
+  const remainingDailyWords =
+    maxWordsPerDay !== null ? Math.max(0, maxWordsPerDay - dailyWordsUsed) : null;
+  const exceedsPerGen =
     maxWordsPerGeneration !== null && words > maxWordsPerGeneration;
+  const exceedsDaily =
+    remainingDailyWords !== null && words > remainingDailyWords;
+  const exceedsWordLimit = exceedsPerGen || exceedsDaily;
   const recommendedUpgradeTier: PlanTier =
     maxWordsPerGeneration !== null && words > 1000 ? "pro" : "standard";
 
@@ -131,11 +154,11 @@ export default function ScriptStudio({
   return (
     <section
       id="script-studio"
-      className="rounded-xl border border-slate-200/90 bg-white p-6 flex flex-col gap-6"
+      className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-6 flex flex-col gap-5 sm:gap-6 min-w-0"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">Script Studio</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-lg font-semibold text-slate-900">Script Studio</h2>
           <p className="mt-0.5 text-xs text-slate-500">
             {studioMode === "single"
               ? "Write or paste narration text to synthesize speech in the active reference voice."
@@ -143,11 +166,11 @@ export default function ScriptStudio({
           </p>
         </div>
 
-        <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => onChangeStudioMode("single")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[36px] sm:min-h-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               studioMode === "single"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -158,7 +181,7 @@ export default function ScriptStudio({
           <button
             type="button"
             onClick={() => onChangeStudioMode("batch")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors font-mono-num whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[36px] sm:min-h-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors font-mono-num whitespace-nowrap shrink-0 cursor-pointer ${
               studioMode === "batch"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -172,19 +195,19 @@ export default function ScriptStudio({
       {studioMode === "batch" ? (
         batchNode
       ) : (
-        <div>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="narration-script" className="text-xs font-medium text-slate-700">
+        <div className="min-w-0">
+          <div className="mb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label htmlFor="narration-script" className="text-xs font-medium text-slate-700 shrink-0">
               Narration Script
             </label>
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[11px] text-slate-400 mr-1">Samples:</span>
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap sm:justify-end max-w-full">
+              <span className="text-[11px] text-slate-400 mr-1 shrink-0">Samples:</span>
               {SAMPLE_SCRIPTS.map((sample) => (
                 <button
                   key={sample.label}
                   type="button"
                   onClick={() => onChangeScriptText(sample.text)}
-                  className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[32px] sm:min-h-0 rounded-md bg-slate-50 sm:bg-transparent px-2.5 sm:px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {sample.label}
                 </button>
@@ -278,7 +301,7 @@ export default function ScriptStudio({
         </div>
 
         {/* Base Voice Segmented Control */}
-        <div className="grid grid-cols-5 gap-1 rounded-lg bg-slate-100 p-1">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1 rounded-lg bg-slate-100 p-1">
           {BASE_VOICES.map((v) => {
             const selected = voiceName === v.id;
             const isRec = v.id === recommendedVoice;
@@ -287,7 +310,7 @@ export default function ScriptStudio({
                 key={v.id}
                 type="button"
                 onClick={() => onChangeVoiceName(v.id)}
-                className={`rounded-md px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap truncate cursor-pointer ${
+                className={`min-h-[36px] sm:min-h-0 rounded-md px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap truncate cursor-pointer ${
                   selected
                     ? "bg-white text-slate-900 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -427,12 +450,14 @@ export default function ScriptStudio({
           <button
             type="button"
             onClick={() => setShowStylePrompt((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-left text-xs transition-colors hover:bg-slate-100/80 cursor-pointer"
+            className="flex w-full items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2.5 sm:py-2 text-left text-xs transition-colors hover:bg-slate-100/80 cursor-pointer"
           >
             <span className="font-medium text-slate-700 shrink-0">Style Direction Prompt</span>
-            <span className="flex items-center gap-2 min-w-0 text-slate-400">
+            <span className="flex items-center justify-end gap-2 min-w-0 flex-1 text-slate-400">
               {!showStylePrompt && (
-                <span className="truncate max-w-[340px]">{stylePrompt}</span>
+                <span className="truncate max-w-[140px] sm:max-w-[260px] md:max-w-[340px]">
+                  {stylePrompt}
+                </span>
               )}
               <ChevronDown
                 className={`h-3.5 w-3.5 shrink-0 transition-transform ${
@@ -454,6 +479,44 @@ export default function ScriptStudio({
         </div>
       </div>
 
+      {/* Optional Voice Instruction Box (AI-reviewed before TTS synthesis) */}
+      <div className="border-t border-slate-100 pt-4 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <label
+              htmlFor="voice-instruction"
+              className="text-xs font-semibold text-slate-800"
+            >
+              Voice Instruction
+            </label>
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+              Optional
+            </span>
+          </div>
+          {voiceInstruction.trim() && (
+            <button
+              type="button"
+              onClick={() => onChangeVoiceInstruction("")}
+              className="text-[11px] font-medium text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <textarea
+          id="voice-instruction"
+          rows={2}
+          maxLength={1000}
+          value={voiceInstruction}
+          onChange={(e) => onChangeVoiceInstruction(e.target.value)}
+          placeholder="Optional: Write how you want the voice to sound (e.g. 'একটু ধীরে ও গভীর সাসপেন্স নিয়ে বলো', 'Speak cheerfully with excited energy and brief pauses')..."
+          className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+        />
+        <p className="text-[11px] text-slate-500 leading-snug">
+          When filled, AI reviews your instruction first and directs the voice generator on tone, pacing, emotion, and delivery before creating the audio.
+        </p>
+      </div>
+
       {errorMessage && (
         <div
           role="alert"
@@ -465,16 +528,18 @@ export default function ScriptStudio({
 
       {/* Primary Generate Bar */}
       {studioMode === "single" && (
-        <div className="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="border-t border-slate-100 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span
               className={`font-mono-num ${
                 exceedsWordLimit ? "font-semibold text-amber-700" : "text-slate-400"
               }`}
             >
-              {maxWordsPerGeneration === null
-                ? `${words.toLocaleString()} words · Unlimited (${planName})`
-                : `${words.toLocaleString()} / ${maxWordsPerGeneration.toLocaleString()} words (${planName})`}
+              {quotaPeriod === "daily" && maxWordsPerDay !== null
+                ? `${words.toLocaleString()}w script · ${remainingDailyWords?.toLocaleString() ?? 0} / ${maxWordsPerDay.toLocaleString()}w left today (${planName} · resets daily)`
+                : maxWordsPerGeneration === null
+                  ? `${words.toLocaleString()} words · Unlimited (${planName})`
+                  : `${words.toLocaleString()} / ${maxWordsPerGeneration.toLocaleString()} words per script (${planName})`}
             </span>
             {exceedsWordLimit && (
               <button
@@ -491,14 +556,18 @@ export default function ScriptStudio({
             type="button"
             onClick={onGenerate}
             disabled={isGenerating || !scriptText.trim()}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-[44px] sm:min-h-0 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isGenerating ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Volume2 className="h-4 w-4" />
             )}
-            {isGenerating ? "Generating Voice..." : "Generate Voice Audio"}
+            {isGenerating
+              ? voiceInstruction.trim()
+                ? "Reviewing & Generating..."
+                : "Generating Voice..."
+              : "Generate Your Voice"}
           </button>
         </div>
       )}

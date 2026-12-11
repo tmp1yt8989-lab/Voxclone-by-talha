@@ -55,7 +55,7 @@ export function rebuildSubtitleBundle(
 
   const header = [
     "[Script Info]",
-    "Title: VoxClone Shorts Subtitles",
+    "Title: Harclone Shorts Subtitles",
     "ScriptType: v4.00+",
     "WrapStyle: 0",
     "ScaledBorderAndShadow: yes",

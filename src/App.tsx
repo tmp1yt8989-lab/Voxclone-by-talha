@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { Compass, CreditCard, Loader2, LogOut, ShieldCheck, Upload, User } from "lucide-react";
+import { Compass, CreditCard, Loader2, LogOut, Menu, ShieldCheck, Upload, User, X } from "lucide-react";
 import AdminModal from "./components/AdminModal";
 import AuthGate from "./components/AuthGate";
 import BatchProcessor from "./components/BatchProcessor";
@@ -48,31 +48,34 @@ import {
 import { DEFAULT_VOICE_PROFILE, PRESET_VOICE_PROFILES } from "./data/voicePresets";
 import { rebuildSubtitleBundle, trimSubtitleBundle } from "./utils/subtitles";
 
-const INITIAL_PROFILE: VoiceProfile = DEFAULT_VOICE_PROFILE;
+const INITIAL_PROFILE: VoiceProfile = PRESET_VOICE_PROFILES[0] || DEFAULT_VOICE_PROFILE;
 const INITIAL_PROFILES: VoiceProfile[] = PRESET_VOICE_PROFILES;
 
 const INITIAL_SCRIPT =
-  "In this town, every time you lied, a red timer appeared above your head. Most people tried to stay silent, until a quiet kid named Noah realized his timer was counting up instead of down.";
+  "এই সাতজন একসাথে হলে মানুষ শুধু একটাই কথা বলে। আমি তালহা। একা থাকলে একদম চুপ, আর বন্ধুরা পাশে থাকলে কনফিডেন্স আসমানে।";
 
 const FALLBACK_PLANS: SubscriptionPlan[] = [
   {
     id: "free",
     name: "Free",
-    audience: "Try voice cloning & short scripts",
+    audience: "Daily free quota · Auto-restores every day",
     priceBdt: 0,
+    quotaPeriod: "daily",
     maxWordsPerGeneration: 300,
+    maxWordsPerDay: 300,
     maxBatchItems: 5,
     maxCustomVoices: 1,
+    maxSubtitlesPerDay: 5,
     allowOgg: false,
     allowStereo: false,
     allowNoiseReduction: true,
     allowSubtitles: true,
     features: [
-      "Up to 300 words per generation",
-      "1 video / audio upload for voice cloning",
-      "Batch queue up to 5 scripts / run",
-      "WAV & MP3 mono audio export",
-      "Noise Reduction + .SRT/.ASS subtitles",
+      "Up to 300 words per day (restores daily)",
+      "1 video / audio or YouTube voice clone per day",
+      "Up to 5 batch scripts & 5 subtitles per day",
+      "WAV & MP3 mono audio export + Noise Reduction",
+      "All daily limits restore automatically next day",
     ],
   },
   {
@@ -80,19 +83,22 @@ const FALLBACK_PLANS: SubscriptionPlan[] = [
     name: "Standard",
     audience: "For daily YouTube Shorts & Reels creators",
     priceBdt: 50,
+    quotaPeriod: "monthly",
     maxWordsPerGeneration: 1000,
+    maxWordsPerDay: null,
     maxBatchItems: 30,
     maxCustomVoices: 10,
+    maxSubtitlesPerDay: null,
     allowOgg: true,
     allowStereo: true,
     allowNoiseReduction: true,
     allowSubtitles: true,
     features: [
-      "Up to 1,000 words per generation",
-      "10 video / audio uploads for voice cloning",
+      "Up to 1,000 words per script (no daily word cap)",
+      "10 video / audio or YouTube clones / month",
       "Batch queue up to 30 scripts / run",
       "WAV, MP3 & OGG + Stereo output",
-      "Noise Reduction + .SRT/.ASS subtitles",
+      "Noise Reduction + unlimited .SRT/.ASS subtitles",
     ],
   },
   {
@@ -100,19 +106,22 @@ const FALLBACK_PLANS: SubscriptionPlan[] = [
     name: "Pro",
     audience: "For high-volume channels & long-form narration",
     priceBdt: 200,
+    quotaPeriod: "monthly",
     maxWordsPerGeneration: null,
+    maxWordsPerDay: null,
     maxBatchItems: null,
     maxCustomVoices: 30,
+    maxSubtitlesPerDay: null,
     allowOgg: true,
     allowStereo: true,
     allowNoiseReduction: true,
     allowSubtitles: true,
     features: [
       "Unlimited words per generation",
-      "30 video / audio uploads for voice cloning",
+      "30 video / audio or YouTube clones / month",
       "Unlimited batch queue scripts / run",
       "All formats (WAV, MP3, OGG) + Stereo output",
-      "Full ZIP batch export + .SRT/.ASS subtitles",
+      "Full ZIP batch export + unlimited .SRT/.ASS subtitles",
     ],
   },
 ];
@@ -121,13 +130,20 @@ const FALLBACK_SUBSCRIPTION: SubscriptionState = {
   planId: "free",
   status: "active",
   currentPeriodStart: new Date().toISOString(),
-  currentPeriodEnd: new Date(Date.now() + 30 * 86400000).toISOString(),
+  currentPeriodEnd: new Date(Date.now() + 86400000).toISOString(),
   cancelAtPeriodEnd: false,
+  dailyResetDate: new Date().toISOString().slice(0, 10),
+  nextDailyResetAt: new Date(Date.now() + 86400000).toISOString(),
+  dailyWordsUsed: 0,
+  dailyGenerationsUsed: 0,
+  dailyBatchItemsUsed: 0,
+  dailySubtitlesUsed: 0,
+  dailyCustomVoicesUsed: 0,
   generationsUsed: 0,
   wordsGenerated: 0,
   subtitleAlignmentsUsed: 0,
   customVoicesCount: 0,
-  billingEmail: "creator@voxclone.studio",
+  billingEmail: "creator@harclone.studio",
   bkashMerchantNumber: "01972628525",
   paymentMethod: null,
   invoices: [],
@@ -141,6 +157,7 @@ export default function App() {
   const [scriptText, setScriptText] = useState<string>(INITIAL_SCRIPT);
   const [voiceName, setVoiceName] = useState<AllowedVoice>(INITIAL_PROFILE.recommendedBaseVoice);
   const [stylePrompt, setStylePrompt] = useState<string>(INITIAL_PROFILE.stylePrompt);
+  const [voiceInstruction, setVoiceInstruction] = useState<string>("");
   const [pace, setPace] = useState<number>(INITIAL_PROFILE.recommendedPace);
   const [pitchSemitones, setPitchSemitones] = useState<number>(
     INITIAL_PROFILE.recommendedPitchSemitones
@@ -179,6 +196,7 @@ export default function App() {
   const [authChecking, setAuthChecking] = useState<boolean>(true);
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   const [subscription, setSubscription] = useState<SubscriptionState>(FALLBACK_SUBSCRIPTION);
   const [plans, setPlans] = useState<SubscriptionPlan[]>(FALLBACK_PLANS);
@@ -189,9 +207,82 @@ export default function App() {
   const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
 
   useEffect(() => {
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    const ogImageUrl = `${window.location.origin}/og-image.jpg`;
+
+    const canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonicalLink) {
+      canonicalLink.href = canonicalUrl;
+    }
+
+    const ogUrlMeta = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (ogUrlMeta) {
+      ogUrlMeta.content = canonicalUrl;
+    }
+
+    const ogImageMeta = document.querySelector<HTMLMetaElement>('meta[property="og:image"]');
+    if (ogImageMeta) {
+      ogImageMeta.content = ogImageUrl;
+    }
+
+    const twitterImageMeta = document.querySelector<HTMLMetaElement>('meta[name="twitter:image"]');
+    if (twitterImageMeta) {
+      twitterImageMeta.content = ogImageUrl;
+    }
+
+    const jsonLdEl = document.getElementById("harclone-jsonld");
+    if (jsonLdEl && jsonLdEl.textContent) {
+      try {
+        const parsed = JSON.parse(jsonLdEl.textContent) as Record<string, unknown>;
+        parsed.url = canonicalUrl;
+        parsed.image = ogImageUrl;
+        jsonLdEl.textContent = JSON.stringify(parsed);
+      } catch {
+        // Ignore malformed JSON-LD
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
-    const unsubscribe = onAuthStateChanged(auth, () => {
-      // Keep Firebase Auth state listener subscribed for session consistency
+    let meCompleted = false;
+    let currentAuthUser: AuthUser | null = null;
+    let restoredFromFirebase = false;
+
+    const tryRestoreFromFirebase = async (fbUser: { getIdToken: () => Promise<string> } | null) => {
+      if (!active || !fbUser || currentAuthUser || restoredFromFirebase) return;
+      restoredFromFirebase = true;
+      try {
+        const idToken = await fbUser.getIdToken();
+        const res = await apiFetch("/api/auth/google", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken, rememberMe: true }),
+        });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+          user?: AuthUser;
+          token?: string;
+        };
+        if (data.authenticated && data.user && data.token && active) {
+          currentAuthUser = data.user;
+          setAuthToken(data.token);
+          setAuthUser(data.user);
+        }
+      } catch {
+        // User will see sign-in gate
+      } finally {
+        if (active && meCompleted) {
+          setAuthChecking(false);
+        }
+      }
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+      if (meCompleted && !currentAuthUser && fbUser) {
+        void tryRestoreFromFirebase(fbUser);
+      }
     });
 
     apiFetch("/api/auth/me")
@@ -199,10 +290,14 @@ export default function App() {
         if (!res.ok) return null;
         return (await res.json()) as { authenticated?: boolean; user?: AuthUser };
       })
-      .then((data) => {
+      .then(async (data) => {
         if (!active) return;
+        meCompleted = true;
         if (data?.authenticated && data.user) {
+          currentAuthUser = data.user;
           setAuthUser(data.user);
+        } else if (auth.currentUser) {
+          await tryRestoreFromFirebase(auth.currentUser);
         } else {
           setAuthUser(null);
           setAuthToken(null);
@@ -210,6 +305,7 @@ export default function App() {
       })
       .catch(() => {
         if (!active) return;
+        meCompleted = true;
         setAuthUser(null);
         setAuthToken(null);
       })
@@ -542,6 +638,7 @@ export default function App() {
           text: scriptText,
           voiceName,
           stylePrompt,
+          voiceInstruction: voiceInstruction.trim() || undefined,
           pace,
           pitchSemitones,
           broadcastEq,
@@ -582,9 +679,14 @@ export default function App() {
         durationSeconds: Number(data.durationSeconds) || 0,
         voiceUsed: data.voiceUsed || voiceName,
         modelUsed: data.modelUsed || "gemini-3.8-flash-tts",
-        pace,
-        pitchSemitones,
-        broadcastEq,
+        pace: typeof data.paceUsed === "number" ? data.paceUsed : pace,
+        pitchSemitones: typeof data.pitchUsed === "number" ? data.pitchUsed : pitchSemitones,
+        broadcastEq: typeof data.broadcastEqUsed === "boolean" ? data.broadcastEqUsed : broadcastEq,
+        voiceInstruction: voiceInstruction.trim() || undefined,
+        aiInstructionSummary:
+          typeof data.aiInstructionSummary === "string" && data.aiInstructionSummary
+            ? data.aiInstructionSummary
+            : undefined,
         createdAt: new Date().toISOString(),
       };
 
@@ -711,11 +813,13 @@ export default function App() {
         text,
         voiceName,
         stylePrompt,
+        voiceInstruction: voiceInstruction.trim() || undefined,
         pace,
         pitchSemitones,
         broadcastEq,
         outputFormat,
         channels: isStereo ? "stereo" : "mono",
+        isBatch: true,
       }),
     });
     const data = await res.json();
@@ -749,9 +853,14 @@ export default function App() {
       durationSeconds: Number(data.durationSeconds) || 0,
       voiceUsed: data.voiceUsed || voiceName,
       modelUsed: data.modelUsed || "gemini-3.8-flash-tts",
-      pace,
-      pitchSemitones,
-      broadcastEq,
+      pace: typeof data.paceUsed === "number" ? data.paceUsed : pace,
+      pitchSemitones: typeof data.pitchUsed === "number" ? data.pitchUsed : pitchSemitones,
+      broadcastEq: typeof data.broadcastEqUsed === "boolean" ? data.broadcastEqUsed : broadcastEq,
+      voiceInstruction: voiceInstruction.trim() || undefined,
+      aiInstructionSummary:
+        typeof data.aiInstructionSummary === "string" && data.aiInstructionSummary
+          ? data.aiInstructionSummary
+          : undefined,
       createdAt: new Date().toISOString(),
     };
   };
@@ -1156,7 +1265,7 @@ export default function App() {
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
         <div className="inline-flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-600 shadow-xs">
           <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-          <span>Loading VoxClone Studio...</span>
+          <span>Loading Harclone Studio...</span>
         </div>
       </div>
     );
@@ -1168,22 +1277,22 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      {/* Top Bar Contract: 3 zones separated by gap-8 */}
+      {/* Top Bar Contract: clean single row on all viewports + mobile/tablet menu drawer */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-8 px-6 py-3.5">
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 sm:gap-6 xl:gap-8 px-3.5 sm:px-6 py-2.5 sm:py-3.5">
           <a
             href="#top"
-            className="inline-flex items-baseline gap-2 whitespace-nowrap shrink-0"
+            className="inline-flex items-baseline gap-2 whitespace-nowrap shrink-0 min-w-0"
           >
-            <span className="font-display text-lg font-bold tracking-tight text-slate-900">
-              VoxClone Studio
+            <span className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
+              Harclone Studio
             </span>
-            <span className="text-[11px] font-medium text-slate-400 select-none">
+            <span className="hidden xl:inline text-[11px] font-medium text-slate-400 select-none">
               · Tashfiq Ahsan Talha
             </span>
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+          <nav className="hidden xl:flex items-center gap-7 text-sm font-medium text-slate-600">
             <a
               href="#voice-profile"
               className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
@@ -1218,7 +1327,7 @@ export default function App() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <input
               ref={fileInputRef}
               type="file"
@@ -1230,26 +1339,29 @@ export default function App() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg bg-slate-900 px-3 sm:px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Upload className="h-3.5 w-3.5" />
-              {isUploading ? "Extracting Voice..." : "Upload Video / Audio"}
+              <Upload className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">{isUploading ? "Extracting..." : "Upload"}</span>
+              <span className="hidden sm:inline">
+                {isUploading ? "Extracting Voice..." : "Upload Video / Audio"}
+              </span>
             </button>
 
             {authUser.role === "admin" && (
               <button
                 type="button"
                 onClick={() => setIsAdminOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-amber-600" />
-                <span>Admin</span>
+                <ShieldCheck className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                <span className="hidden sm:inline">Admin</span>
               </button>
             )}
 
             <div
               title={authUser.email}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0"
             >
               <User className="h-3.5 w-3.5 text-slate-500" />
               <span className="max-w-[120px] truncate">@{authUser.username}</span>
@@ -1265,32 +1377,122 @@ export default function App() {
               onClick={handleSignOut}
               disabled={isLoggingOut}
               title="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden xl:inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Sign Out</span>
+              <span>Sign Out</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((v) => !v)}
+              aria-expanded={isMobileMenuOpen}
+              aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="xl:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
+            >
+              {isMobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
             </button>
           </div>
         </div>
+
+        {/* Mobile & Tablet Navigation Drawer */}
+        {isMobileMenuOpen && (
+          <div className="xl:hidden border-t border-slate-200 bg-white px-4 py-3.5 shadow-sm">
+            <div className="mx-auto max-w-[1360px] flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2.5 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <User className="h-4 w-4 text-slate-500 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 truncate">
+                      @{authUser.username}
+                      {authUser.role === "admin" && (
+                        <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                          Admin
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">{authUser.email}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    void handleSignOut();
+                  }}
+                  disabled={isLoggingOut}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 shrink-0 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+
+              <nav className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-medium text-slate-700">
+                <a
+                  href="#voice-profile"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex min-h-[40px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  Voice Profile
+                </a>
+                <a
+                  href="#script-studio"
+                  onClick={() => {
+                    setStudioMode("single");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex min-h-[40px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  Script Studio
+                </a>
+                <a
+                  href="#script-studio"
+                  onClick={() => {
+                    setStudioMode("batch");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex min-h-[40px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  Batch Queue
+                </a>
+                <a
+                  href="#takes-history"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex min-h-[40px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  Takes ({takes.length})
+                </a>
+                <a
+                  href="#library"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="col-span-2 sm:col-span-1 flex min-h-[40px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  Library
+                </a>
+              </nav>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Studio Workspace */}
-      <main id="top" className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8">
-        <div className="mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <main id="top" className="mx-auto w-full max-w-[1360px] flex-1 px-3.5 sm:px-6 py-5 sm:py-8">
+        <div className="mb-5 sm:mb-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="max-w-2xl">
             <h1
-              className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900"
+              className="font-display text-xl sm:text-2xl md:text-[28px] font-bold tracking-tight text-slate-900"
               style={{ textWrap: "balance" }}
             >
               Voice Style Extraction &amp; Narration Studio
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+            <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-500">
               Extract a narrator’s vocal profile from any video or audio clip, then generate matching
               narration and word-level Shorts subtitles.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-end shrink-0">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 self-start lg:self-end w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={() =>
@@ -1298,20 +1500,30 @@ export default function App() {
                   subscription.planId === "free" ? "plans" : "billing"
                 )
               }
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[40px] max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 sm:px-3.5 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
             >
-              <CreditCard className="h-3.5 w-3.5 text-[#E2136E]" />
+              <CreditCard className="h-3.5 w-3.5 text-[#E2136E] shrink-0" />
               <span className="font-semibold text-slate-900">{activePlan.name}</span>
               <span className="text-slate-300" aria-hidden="true">·</span>
               <span className="font-mono-num text-slate-500">
-                {activePlan.maxWordsPerGeneration === null
-                  ? "Unlimited words"
-                  : `${activePlan.maxWordsPerGeneration}w`}
+                {activePlan.quotaPeriod === "daily" && activePlan.maxWordsPerDay !== null
+                  ? `${subscription.dailyWordsUsed}/${activePlan.maxWordsPerDay}w today`
+                  : activePlan.maxWordsPerGeneration === null
+                    ? "Unlimited words"
+                    : `${activePlan.maxWordsPerGeneration}w/gen`}
               </span>
               <span className="text-slate-300" aria-hidden="true">·</span>
               <span className="font-mono-num text-slate-500">
-                {subscription.customVoicesCount}/{activePlan.maxCustomVoices} uploads
+                {activePlan.quotaPeriod === "daily"
+                  ? `${subscription.dailyCustomVoicesUsed}/${activePlan.maxCustomVoices} upload/day`
+                  : `${subscription.customVoicesCount}/${activePlan.maxCustomVoices} uploads`}
               </span>
+              {activePlan.quotaPeriod === "daily" && (
+                <>
+                  <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
+                  <span className="hidden sm:inline text-emerald-700 font-medium">Resets daily</span>
+                </>
+              )}
               {subscription.planId !== "pro" && (
                 <>
                   <span className="text-slate-300" aria-hidden="true">·</span>
@@ -1326,7 +1538,7 @@ export default function App() {
                 setErrorMessage(null);
                 setIsGuideOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 sm:px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Compass className="h-3.5 w-3.5 text-blue-600" />
               Guided Setup
@@ -1334,7 +1546,43 @@ export default function App() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-7 items-start">
+        {/* Mobile & Tablet Section Jump Strip */}
+        <div className="xl:hidden mb-5 -mx-3.5 px-3.5 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <a
+            href="#voice-profile"
+            className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          >
+            Voice Models
+          </a>
+          <a
+            href="#script-studio"
+            onClick={() => setStudioMode("single")}
+            className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          >
+            Script Studio
+          </a>
+          <a
+            href="#script-studio"
+            onClick={() => setStudioMode("batch")}
+            className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          >
+            Batch ({batchItems.length})
+          </a>
+          <a
+            href="#takes-history"
+            className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          >
+            Takes ({takes.length})
+          </a>
+          <a
+            href="#library"
+            className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          >
+            Library
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] xl:grid-cols-[360px_1fr] gap-5 sm:gap-7 items-start">
           <VoiceProfilePanel
             profiles={profiles}
             profile={profile}
@@ -1360,6 +1608,8 @@ export default function App() {
                   items={batchItems}
                   isRunning={isBatchRunning}
                   maxBatchItems={activePlan.maxBatchItems}
+                  quotaPeriod={activePlan.quotaPeriod}
+                  dailyBatchUsed={subscription.dailyBatchItemsUsed}
                   planName={activePlan.name}
                   onRequestUpgrade={(planId) => openSubscriptionModal("plans", planId)}
                   onAddItems={handleAddBatchItems}
@@ -1379,6 +1629,8 @@ export default function App() {
               onChangeVoiceName={setVoiceName}
               stylePrompt={stylePrompt}
               onChangeStylePrompt={setStylePrompt}
+              voiceInstruction={voiceInstruction}
+              onChangeVoiceInstruction={setVoiceInstruction}
               pace={pace}
               onChangePace={setPace}
               pitchSemitones={pitchSemitones}
@@ -1392,6 +1644,9 @@ export default function App() {
               isStereo={isStereo}
               onChangeIsStereo={setIsStereo}
               maxWordsPerGeneration={activePlan.maxWordsPerGeneration}
+              maxWordsPerDay={activePlan.maxWordsPerDay}
+              dailyWordsUsed={subscription.dailyWordsUsed}
+              quotaPeriod={activePlan.quotaPeriod}
               allowOgg={activePlan.allowOgg}
               allowStereo={activePlan.allowStereo}
               planName={activePlan.name}

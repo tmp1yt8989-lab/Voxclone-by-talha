@@ -60,6 +60,19 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidUserCredentials(data, userId) {
+      return data.keys().hasAll(['uid', 'passwordHash', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'passwordHash', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.passwordHash is string
+        && data.passwordHash.size() >= 32
+        && data.passwordHash.size() <= 256
+        && data.passwordHash.matches('^[a-f0-9]+:[a-f0-9]+$')
+        && data.updatedAt == request.time;
+    }
+
     function isValidUsernameReservation(data, usernameLower) {
       return data.keys().hasAll(['uid', 'username', 'createdAt'])
         && data.keys().hasOnly(['uid', 'username', 'createdAt'])
@@ -90,6 +103,24 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'role', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/private/credentials {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserCredentials(incoming(), userId);
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserCredentials(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['passwordHash', 'updatedAt']);
       allow delete: if false;
     }
 

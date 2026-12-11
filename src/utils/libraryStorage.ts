@@ -11,6 +11,14 @@ const FALLBACK_VOICES_KEY = "voxclone_lib_voices_v1";
 
 export const STARTER_SCRIPTS: SavedScript[] = [
   {
+    id: "starter-talha-intro",
+    title: "তালহা, মেইন ক্যারেক্টার (Bangla Intro)",
+    category: "Bengali",
+    text: "এই সাতজন একসাথে হলে মানুষ শুধু একটাই কথা বলে। আমি তালহা। একা থাকলে একদম চুপ, আর বন্ধুরা পাশে থাকলে কনফিডেন্স আসমানে।",
+    createdAt: "2026-01-11T00:00:00.000Z",
+    isStarter: true,
+  },
+  {
     id: "starter-red-timer",
     title: "The Red Timer Lie",
     category: "Mystery",

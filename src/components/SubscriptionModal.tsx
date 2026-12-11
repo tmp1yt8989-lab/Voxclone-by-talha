@@ -94,7 +94,7 @@ export default function SubscriptionModal({
   const [checkoutPlanId, setCheckoutPlanId] = useState<PlanTier | null>(null);
 
   const [billingEmail, setBillingEmail] = useState(
-    subscription.billingEmail || "creator@voxclone.studio"
+    subscription.billingEmail || "creator@harclone.studio"
   );
   const [senderNumber, setSenderNumber] = useState("");
   const [transactionId, setTransactionId] = useState("");
@@ -116,7 +116,7 @@ export default function SubscriptionModal({
     setCheckoutPlanId(null);
     setLocalValidationError(null);
     setSuccessNotice(null);
-    setBillingEmail(subscription.billingEmail || "creator@voxclone.studio");
+    setBillingEmail(subscription.billingEmail || "creator@harclone.studio");
     setScreenshotBase64("");
     setScreenshotPreviewUrl("");
     setScreenshotFileName("");
@@ -237,7 +237,7 @@ export default function SubscriptionModal({
 
   const handleDownloadReceipt = (invoice: SubscriptionInvoice) => {
     const lines = [
-      "VoxClone Studio — bKash Payment Receipt",
+      "Harclone Studio — bKash Payment Receipt",
       "=======================================",
       `Invoice ID: ${invoice.id}`,
       `Date: ${formatShortDate(invoice.date)}`,
@@ -262,16 +262,24 @@ export default function SubscriptionModal({
     URL.revokeObjectURL(url);
   };
 
+  const isDailyPlan = currentPlan?.quotaPeriod === "daily";
+  const usedVoicesForDisplay = isDailyPlan
+    ? subscription.dailyCustomVoicesUsed
+    : subscription.customVoicesCount;
   const uploadPct = currentPlan
     ? Math.min(
         100,
-        Math.round((subscription.customVoicesCount / Math.max(1, currentPlan.maxCustomVoices)) * 100)
+        Math.round((usedVoicesForDisplay / Math.max(1, currentPlan.maxCustomVoices)) * 100)
       )
     : 0;
+  const dailyWordPct =
+    currentPlan?.maxWordsPerDay !== null && currentPlan?.maxWordsPerDay
+      ? Math.min(100, Math.round((subscription.dailyWordsUsed / currentPlan.maxWordsPerDay) * 100))
+      : 0;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="subscription-modal-title"
@@ -279,32 +287,45 @@ export default function SubscriptionModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden flex flex-col max-h-[94dvh] sm:max-h-[92vh]">
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
-          <div>
-            <h2
-              id="subscription-modal-title"
-              className="font-display text-lg font-semibold text-slate-900"
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4">
+          <div className="flex items-start justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <h2
+                id="subscription-modal-title"
+                className="font-display text-base sm:text-lg font-semibold text-slate-900"
+              >
+                {checkoutPlan
+                  ? `bKash Payment · ${checkoutPlan.name} (৳${checkoutPlan.priceBdt})`
+                  : "Subscription & bKash Billing"}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {checkoutPlan
+                  ? `Send ৳${checkoutPlan.priceBdt} via bKash to ${bkashNumber} and upload your screenshot to verify.`
+                  : isDailyPlan
+                    ? `Active plan: ${currentPlan?.name || "Free"} · ${subscription.dailyWordsUsed}/${currentPlan?.maxWordsPerDay ?? 300} words today · Restores tomorrow`
+                    : `Active plan: ${currentPlan?.name || "Standard"} · ${subscription.customVoicesCount}/${currentPlan?.maxCustomVoices ?? 10} video/audio uploads used`}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close subscription dialog"
+              className="sm:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
             >
-              {checkoutPlan
-                ? `bKash Payment · ${checkoutPlan.name} (৳${checkoutPlan.priceBdt})`
-                : "Subscription & bKash Billing"}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {checkoutPlan
-                ? `Send ৳${checkoutPlan.priceBdt} via bKash to ${bkashNumber} and upload your screenshot to verify.`
-                : `Active plan: ${currentPlan?.name || "Free"} · ${subscription.customVoicesCount}/${currentPlan?.maxCustomVoices ?? 1} video/audio uploads used`}
-            </p>
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             {!checkoutPlan && (
-              <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
+              <div className="grid grid-cols-2 sm:flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setTab("plans")}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[34px] sm:min-h-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     tab === "plans"
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -315,7 +336,7 @@ export default function SubscriptionModal({
                 <button
                   type="button"
                   onClick={() => setTab("billing")}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[34px] sm:min-h-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     tab === "billing"
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -330,7 +351,7 @@ export default function SubscriptionModal({
               type="button"
               onClick={onClose}
               aria-label="Close subscription dialog"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              className="hidden sm:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -338,7 +359,7 @@ export default function SubscriptionModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-5">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-5">
           {successNotice && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
               {successNotice}
@@ -358,7 +379,7 @@ export default function SubscriptionModal({
           {checkoutPlan ? (
             <form
               onSubmit={handleVerifySubmit}
-              className="grid grid-cols-1 md:grid-cols-[1.25fr_0.75fr] gap-6"
+              className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr] gap-5 sm:gap-6"
             >
               <div className="flex flex-col gap-4">
                 <button
@@ -650,7 +671,7 @@ export default function SubscriptionModal({
               </div>
 
               {/* 3 Plan Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {plans.map((plan) => {
                   const isCurrent = plan.id === subscription.planId;
                   const isHighlighted =
@@ -688,7 +709,7 @@ export default function SubscriptionModal({
                             ৳{plan.priceBdt}
                           </span>
                           <span className="text-xs text-slate-500">
-                            {plan.priceBdt === 0 ? "Free forever" : "Taka / month"}
+                            {plan.priceBdt === 0 ? "Free · Daily restore" : "Taka / month"}
                           </span>
                         </div>
 
@@ -727,7 +748,7 @@ export default function SubscriptionModal({
 
               {/* Concrete Limits Matrix */}
               <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full border-collapse text-left text-xs">
+                <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-500">
                       <th className="py-2.5 px-4 font-medium">Entitlement</th>
@@ -748,28 +769,42 @@ export default function SubscriptionModal({
                       ))}
                     </tr>
                     <tr>
-                      <td className="py-2 px-4 text-slate-600">Words per generation</td>
+                      <td className="py-2 px-4 text-slate-600">Quota Cycle</td>
+                      {plans.map((p) => (
+                        <td key={p.id} className="py-2 px-4 font-medium text-slate-900">
+                          {p.quotaPeriod === "daily" ? "Daily (auto-restores every day)" : "Monthly"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-4 text-slate-600">Word Limit</td>
                       {plans.map((p) => (
                         <td key={p.id} className="py-2 px-4 font-mono-num text-slate-900">
-                          {p.maxWordsPerGeneration === null
+                          {p.maxWordsPerDay !== null
+                            ? `${p.maxWordsPerDay.toLocaleString()} words / day`
+                            : p.maxWordsPerGeneration === null
+                              ? "Unlimited"
+                              : `${p.maxWordsPerGeneration.toLocaleString()} words / script`}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-4 text-slate-600">Video / Audio &amp; YouTube Clones</td>
+                      {plans.map((p) => (
+                        <td key={p.id} className="py-2 px-4 font-mono-num text-slate-900">
+                          {p.maxCustomVoices} {p.quotaPeriod === "daily" ? "/ day" : "/ month"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-4 text-slate-600">Batch Queue &amp; Subtitles</td>
+                      {plans.map((p) => (
+                        <td key={p.id} className="py-2 px-4 font-mono-num text-slate-900">
+                          {p.maxBatchItems === null
                             ? "Unlimited"
-                            : `${p.maxWordsPerGeneration.toLocaleString()} words`}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <td className="py-2 px-4 text-slate-600">Video / Audio uploads</td>
-                      {plans.map((p) => (
-                        <td key={p.id} className="py-2 px-4 font-mono-num text-slate-900">
-                          {p.maxCustomVoices} {p.maxCustomVoices === 1 ? "upload" : "uploads"}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <td className="py-2 px-4 text-slate-600">Batch queue cap per run</td>
-                      {plans.map((p) => (
-                        <td key={p.id} className="py-2 px-4 font-mono-num text-slate-900">
-                          {p.maxBatchItems === null ? "Unlimited" : `${p.maxBatchItems} scripts`}
+                            : p.quotaPeriod === "daily"
+                              ? `${p.maxBatchItems} scripts / day`
+                              : `${p.maxBatchItems} scripts / run`}
                         </td>
                       ))}
                     </tr>
@@ -797,7 +832,9 @@ export default function SubscriptionModal({
                     <span>Current Plan</span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      {currentPlan?.priceBdt ? `৳${currentPlan.priceBdt} Taka / month` : "Free tier"}
+                      {currentPlan?.priceBdt
+                        ? `৳${currentPlan.priceBdt} Taka / month`
+                        : "Free tier · Daily restore"}
                     </span>
                     {subscription.cancelAtPeriodEnd && (
                       <>
@@ -812,8 +849,9 @@ export default function SubscriptionModal({
                     {currentPlan?.name || "Free"}
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500 font-mono-num">
-                    Period: {formatShortDate(subscription.currentPeriodStart)} –{" "}
-                    {formatShortDate(subscription.currentPeriodEnd)}
+                    {isDailyPlan
+                      ? `Daily cycle (${subscription.dailyResetDate}) · All Free quotas restore tomorrow`
+                      : `Period: ${formatShortDate(subscription.currentPeriodStart)} – ${formatShortDate(subscription.currentPeriodEnd)}`}
                   </p>
                 </div>
 
@@ -853,9 +891,11 @@ export default function SubscriptionModal({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">Video / Audio Uploads</span>
+                    <span className="font-medium text-slate-700">
+                      {isDailyPlan ? "Voice Clones Today" : "Video / Audio Uploads"}
+                    </span>
                     <span className="font-mono-num font-semibold text-slate-900">
-                      {subscription.customVoicesCount} / {currentPlan?.maxCustomVoices ?? 1}
+                      {usedVoicesForDisplay} / {currentPlan?.maxCustomVoices ?? 1}
                     </span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -864,17 +904,32 @@ export default function SubscriptionModal({
                       style={{ width: `${uploadPct}%` }}
                     />
                   </div>
+                  {isDailyPlan && (
+                    <p className="text-[11px] text-emerald-700">Restores automatically tomorrow</p>
+                  )}
                 </div>
 
-                <div className="flex flex-col justify-between gap-1">
+                <div className="flex flex-col justify-between gap-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">Max Words / Script</span>
+                    <span className="font-medium text-slate-700">
+                      {isDailyPlan ? "Daily Word Limit" : "Max Words / Script"}
+                    </span>
                     <span className="font-mono-num font-semibold text-slate-900">
-                      {currentPlan?.maxWordsPerGeneration === null
-                        ? "Unlimited"
-                        : `${currentPlan?.maxWordsPerGeneration ?? 300} words`}
+                      {isDailyPlan && currentPlan?.maxWordsPerDay !== null
+                        ? `${subscription.dailyWordsUsed} / ${currentPlan?.maxWordsPerDay ?? 300}w`
+                        : currentPlan?.maxWordsPerGeneration === null
+                          ? "Unlimited"
+                          : `${currentPlan?.maxWordsPerGeneration ?? 1000} words`}
                     </span>
                   </div>
+                  {isDailyPlan ? (
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full bg-blue-600 transition-all"
+                        style={{ width: `${dailyWordPct}%` }}
+                      />
+                    </div>
+                  ) : null}
                   <p className="text-[11px] text-slate-500 font-mono-num">
                     {subscription.wordsGenerated.toLocaleString()} total words generated
                   </p>
@@ -882,15 +937,21 @@ export default function SubscriptionModal({
 
                 <div className="flex flex-col justify-between gap-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">Audio Takes &amp; Subtitles</span>
+                    <span className="font-medium text-slate-700">
+                      {isDailyPlan ? "Batch & Subtitles Today" : "Audio Takes & Subtitles"}
+                    </span>
                     <span className="font-mono-num font-semibold text-slate-900">
-                      {subscription.generationsUsed} / {subscription.subtitleAlignmentsUsed}
+                      {isDailyPlan
+                        ? `${subscription.dailyBatchItemsUsed}/${currentPlan?.maxBatchItems ?? 5} · ${subscription.dailySubtitlesUsed}/${currentPlan?.maxSubtitlesPerDay ?? 5}`
+                        : `${subscription.generationsUsed} / ${subscription.subtitleAlignmentsUsed}`}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    {currentPlan?.maxBatchItems === null
-                      ? "Unlimited batch queue"
-                      : `Max ${currentPlan?.maxBatchItems ?? 5} batch scripts / run`}
+                    {isDailyPlan
+                      ? "All daily features restore tomorrow"
+                      : currentPlan?.maxBatchItems === null
+                        ? "Unlimited batch queue"
+                        : `Max ${currentPlan?.maxBatchItems ?? 30} batch scripts / run`}
                   </p>
                 </div>
               </div>
@@ -925,7 +986,7 @@ export default function SubscriptionModal({
                   </div>
                 ) : (
                   <div className="overflow-x-auto rounded-lg border border-slate-200">
-                    <table className="w-full border-collapse text-left text-xs">
+                    <table className="w-full min-w-[580px] border-collapse text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-500">
                           <th className="py-2 px-3 font-medium">Invoice</th>

@@ -89,12 +89,43 @@
         }
       },
       "required": ["uid", "username", "createdAt"]
+    },
+    "UserPrivateCredentials": {
+      "title": "UserPrivateCredentials",
+      "description": "Strictly owner-only encrypted/scrypt password verifier stored in Firestore for cross-session persistence.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "Server-generated scrypt salt:hash verifier (never plaintext).",
+          "minLength": 32,
+          "maxLength": 256,
+          "pattern": "^[a-f0-9]+:[a-f0-9]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["uid", "passwordHash", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{userId}/private/profile": {
       "schema": { "$ref": "#/entities/UserPrivateProfile" },
       "description": "Strictly owner-isolated private account profile containing PII (verified Gmail)."
+    },
+    "/users/{userId}/private/credentials": {
+      "schema": { "$ref": "#/entities/UserPrivateCredentials" },
+      "description": "Strictly owner-only salted scrypt password hash verifier."
     },
     "/usernames/{usernameLower}": {
       "schema": { "$ref": "#/entities/UsernameReservation" },

@@ -259,12 +259,12 @@ export default function WaveformTrimmer({
       />
 
       {/* Waveform Bar + Trim Overlay */}
-      <div className="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2.5">
+      <div className="flex items-center gap-2 sm:gap-3 rounded-lg bg-slate-50 px-2.5 sm:px-3 py-2.5">
         <button
           type="button"
           onClick={togglePlay}
           aria-label={isPlaying ? "Pause audio" : "Play audio"}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-900 text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"
+          className="flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md bg-slate-900 text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"
         >
           {isPlaying ? (
             <Pause className="h-3.5 w-3.5" />
@@ -273,7 +273,7 @@ export default function WaveformTrimmer({
           )}
         </button>
 
-        <div className="relative flex-1 px-1.5">
+        <div className="relative flex-1 min-w-0 px-1 sm:px-1.5">
           <div
             ref={trackRef}
             onPointerDown={handleTrackClick}
@@ -282,7 +282,7 @@ export default function WaveformTrimmer({
             aria-valuemin={0}
             aria-valuemax={Math.round(safeDuration)}
             aria-valuenow={Math.round(currentTime)}
-            className="relative flex h-10 items-center gap-[2px] cursor-pointer select-none touch-none"
+            className="relative flex h-11 sm:h-10 items-center gap-[1.5px] sm:gap-[2px] cursor-pointer select-none touch-none"
           >
             {/* Active Selection Backdrop */}
             {(trimMode || isTrimmed) && (
@@ -361,9 +361,9 @@ export default function WaveformTrimmer({
                     }
                   }}
                   style={{ left: `${startPct}%` }}
-                  className="absolute inset-y-0 z-30 -translate-x-1/2 flex w-3.5 items-center justify-center rounded-sm bg-blue-600 text-white shadow-xs cursor-ew-resize touch-none hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                  className="absolute inset-y-0 z-30 -translate-x-1/2 flex w-5 sm:w-3.5 items-center justify-center rounded-sm bg-blue-600 text-white shadow-xs cursor-ew-resize touch-none hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
                 >
-                  <span className="h-3.5 w-[1.5px] rounded-full bg-white/90" />
+                  <span className="h-4 sm:h-3.5 w-[1.5px] rounded-full bg-white/90" />
                 </button>
 
                 <button
@@ -383,23 +383,23 @@ export default function WaveformTrimmer({
                     }
                   }}
                   style={{ left: `${endPct}%` }}
-                  className="absolute inset-y-0 z-30 -translate-x-1/2 flex w-3.5 items-center justify-center rounded-sm bg-blue-600 text-white shadow-xs cursor-ew-resize touch-none hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                  className="absolute inset-y-0 z-30 -translate-x-1/2 flex w-5 sm:w-3.5 items-center justify-center rounded-sm bg-blue-600 text-white shadow-xs cursor-ew-resize touch-none hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
                 >
-                  <span className="h-3.5 w-[1.5px] rounded-full bg-white/90" />
+                  <span className="h-4 sm:h-3.5 w-[1.5px] rounded-full bg-white/90" />
                 </button>
               </>
             )}
           </div>
         </div>
 
-        <span className="font-mono-num shrink-0 text-xs text-slate-400">
+        <span className="font-mono-num shrink-0 text-[11px] sm:text-xs text-slate-400">
           {formatTime(currentTime)} / {formatTime(safeDuration)}
         </span>
       </div>
 
       {/* Inline Trim Range & Actions Bar */}
       {trimMode && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 px-3.5 py-2 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 sm:px-3.5 py-2.5 sm:py-2 text-xs">
           <div className="flex flex-wrap items-center gap-2 font-mono-num text-slate-600">
             <label className="inline-flex items-center gap-1.5">
               <span className="text-slate-400 font-sans">Start</span>

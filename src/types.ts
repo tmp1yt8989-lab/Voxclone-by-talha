@@ -25,6 +25,7 @@ export interface VoiceProfile {
   name: string;
   language?: string;
   category?: VoiceCategory;
+  groupHeading?: string;
   sourceLabel: string;
   sourceVideoUrl: string | null;
   youtubeEmbedUrl?: string;
@@ -70,6 +71,8 @@ export interface GeneratedTake {
   pace: number;
   pitchSemitones: number;
   broadcastEq: boolean;
+  voiceInstruction?: string;
+  aiInstructionSummary?: string;
   createdAt: string;
   subtitles?: SubtitleBundle;
 }
@@ -102,9 +105,12 @@ export interface SubscriptionPlan {
   name: string;
   audience: string;
   priceBdt: number;
+  quotaPeriod: "daily" | "monthly";
   maxWordsPerGeneration: number | null;
+  maxWordsPerDay: number | null;
   maxBatchItems: number | null;
   maxCustomVoices: number;
+  maxSubtitlesPerDay: number | null;
   allowOgg: boolean;
   allowStereo: boolean;
   allowNoiseReduction: boolean;
@@ -142,6 +148,13 @@ export interface SubscriptionState {
   currentPeriodStart: string;
   currentPeriodEnd: string;
   cancelAtPeriodEnd: boolean;
+  dailyResetDate: string;
+  nextDailyResetAt: string;
+  dailyWordsUsed: number;
+  dailyGenerationsUsed: number;
+  dailyBatchItemsUsed: number;
+  dailySubtitlesUsed: number;
+  dailyCustomVoicesUsed: number;
   generationsUsed: number;
   wordsGenerated: number;
   subtitleAlignmentsUsed: number;

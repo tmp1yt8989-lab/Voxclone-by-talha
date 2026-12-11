@@ -79,7 +79,7 @@ export default function TakesHistory({
     if (!isTrimmed) {
       const link = document.createElement("a");
       link.href = take.audioUrl;
-      link.download = `voxclone-take-${takes.length - index}.${ext}`;
+      link.download = `harclone-take-${takes.length - index}.${ext}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -94,7 +94,7 @@ export default function TakesHistory({
       const url = URL.createObjectURL(trimmed.blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `voxclone-take-${takes.length - index}-trimmed.${outExt}`;
+      link.download = `harclone-take-${takes.length - index}-trimmed.${outExt}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -142,7 +142,7 @@ export default function TakesHistory({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `voxclone-take-${takes.length - index}-shorts.${format}`;
+    link.download = `harclone-take-${takes.length - index}-shorts.${format}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -166,22 +166,22 @@ export default function TakesHistory({
   return (
     <section
       id="takes-history"
-      className="rounded-xl border border-slate-200/90 bg-white p-6 flex flex-col gap-5"
+      className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 min-w-0"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">Generated Takes</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-lg font-semibold text-slate-900">Generated Takes</h2>
           <p className="mt-0.5 text-xs text-slate-500">
             Listen, trim start/end points, compare with the reference voice, or export audio and Shorts subtitles.
           </p>
         </div>
 
         {takes.length > 0 && (
-          <div id="ab-compare" className="flex items-center gap-2">
+          <div id="ab-compare" className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onTriggerReferencePlay}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[36px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <GitCompareArrows className="h-3.5 w-3.5" />
               Play Reference
@@ -189,7 +189,7 @@ export default function TakesHistory({
             <button
               type="button"
               onClick={() => handlePlayTake(abCompareTakeId || takes[0].id)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[36px] sm:min-h-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Play Latest
             </button>
@@ -320,6 +320,12 @@ export default function TakesHistory({
 
                 <p className="text-sm leading-relaxed text-slate-700">{take.text}</p>
 
+                {take.aiInstructionSummary && (
+                  <p className="rounded-md bg-blue-50/70 border border-blue-100 px-3 py-1.5 text-[11px] leading-snug text-blue-900">
+                    <span className="font-semibold">Voice Direction:</span> {take.aiInstructionSummary}
+                  </p>
+                )}
+
                 <WaveformTrimmer
                   src={take.audioUrl}
                   initialDuration={take.durationSeconds}
@@ -380,12 +386,12 @@ export default function TakesHistory({
                   ) : (
                     <>
                       {/* Live Word-by-Word Video-Style Caption Preview */}
-                      <div className="flex items-center justify-between gap-4 rounded-lg bg-slate-950 px-4 py-2.5">
+                      <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-950 px-3 sm:px-4 py-2.5">
                         <span className="text-[11px] font-medium text-slate-400 whitespace-nowrap shrink-0">
                           Caption
                         </span>
                         <span
-                          className="font-display text-lg font-bold tracking-tight text-white text-center truncate"
+                          className="font-display text-base sm:text-lg font-bold tracking-tight text-white text-center truncate min-w-0 flex-1"
                           style={{
                             textShadow:
                               "-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000",
@@ -399,8 +405,8 @@ export default function TakesHistory({
                       </div>
 
                       {/* Subtitle Controls & Downloads */}
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
                           <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
                             {[1, 2, 3].map((count) => (
                               <button

@@ -139,18 +139,18 @@ export default function WaveformPlayer({
         </div>
       )}
 
-      <div className="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2">
+      <div className="flex items-center gap-2.5 sm:gap-3 rounded-lg bg-slate-50 px-2.5 sm:px-3 py-2">
         <button
           type="button"
           onClick={togglePlay}
           aria-label={isPlaying ? "Pause audio" : "Play audio"}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-900 text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"
+          className="flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md bg-slate-900 text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer"
         >
           {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 translate-x-0.5" />}
         </button>
 
         <div
-          className="flex flex-1 items-center gap-[2px] h-8 cursor-pointer select-none"
+          className="flex flex-1 min-w-0 items-center gap-[1.5px] sm:gap-[2px] h-9 sm:h-8 cursor-pointer select-none"
           role="slider"
           aria-label="Audio timeline"
           aria-valuemin={0}
@@ -181,7 +181,7 @@ export default function WaveformPlayer({
         </div>
 
         {!label && (
-          <span className="font-mono-num shrink-0 text-xs text-slate-400">
+          <span className="font-mono-num shrink-0 text-[11px] sm:text-xs text-slate-400">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
         )}

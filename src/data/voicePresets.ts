@@ -1,5 +1,33 @@
 import type { VoiceProfile } from "../types.ts";
 
+export const TALHA_MAIN_CHARACTER_PROFILE: VoiceProfile = {
+  id: "preset-talha-main-character",
+  name: "তালহা, মেইন ক্যারেক্টার",
+  language: "Bengali",
+  category: "Narrator",
+  groupHeading: "বাংলা অডিও",
+  sourceLabel: "voxclone-take-1__2__3f044089.wav",
+  sourceVideoUrl: null,
+  referenceAudioUrl: "/assets/aistudio/voxclone-take-1__2__3f044089.wav",
+  durationSeconds: 48.9,
+  sampleRate: 24000,
+  recommendedBaseVoice: "Puck",
+  stylePrompt:
+    "Natural, charismatic young Bangladeshi male storyteller voice (early 20s, authentic Dhaka standard Bengali delivery). Warm forward mid-tenor placement (~155 Hz center, expressive dips to ~117 Hz on calm setups and lively lifts up to ~220 Hz on punchlines). Crisp Bangla consonant articulation, effortless Bangladeshi pronunciation of everyday English loanwords, upbeat friendly confidence, and conversational storytelling rhythm with clean half-second dramatic beats after character names and twists. Close-mic studio clarity with zero robotic stiffness.",
+  recommendedPace: 1.02,
+  recommendedPitchSemitones: 0.0,
+  broadcastEq: true,
+  transcriptExcerpt:
+    "এই সাতজন একসাথে হলে মানুষ শুধু একটাই কথা বলে। আমি তালহা। একা থাকলে একদম চুপ। আর বন্ধুরা পাশে থাকলে কনফিডেন্স আসমানে।",
+  characteristics: {
+    genderAge: "Young adult male (early 20s — Talha original voice)",
+    accent: "Bengali (Natural Bangladeshi / Dhaka)",
+    cadence: "Conversational Shorts storytelling with dramatic half-second beats (~140–175 WPM)",
+    timbre: "Warm forward mid-tenor with crisp vocal clarity (~155 Hz median F0)",
+    emotion: "Charismatic, playful, confident, natural storytelling",
+  },
+};
+
 export const DEFAULT_VOICE_PROFILE: VoiceProfile = {
   id: "preset-pause-town",
   name: "Pause Town Narrator",
@@ -54,9 +82,38 @@ export const SUSPICIONS_VOICE_PROFILE: VoiceProfile = {
   },
 };
 
+export const BANGLA_HORROR_PROFILE: VoiceProfile = {
+  id: "preset-bangla-horror",
+  name: "Bangla Horror",
+  language: "Bengali",
+  category: "Narrator",
+  sourceLabel: "Video_Project_5_85dc1e3e.m4a",
+  sourceVideoUrl: null,
+  referenceAudioUrl: "/assets/aistudio/Video_Project_5_85dc1e3e.m4a",
+  durationSeconds: 397.0,
+  sampleRate: 48000,
+  recommendedBaseVoice: "Charon",
+  stylePrompt:
+    "Atmospheric, eerie, deep baritone-mid Bengali horror and suspense storyteller voice (classic Bengali midnight ghost-story narration style). Measured ominous pacing with chilling dramatic pauses, hushed tension in dark moments, crisp Bangla articulation, and immersive character-dialogue shifts.",
+  recommendedPace: 0.96,
+  recommendedPitchSemitones: -1.0,
+  broadcastEq: true,
+  transcriptExcerpt:
+    "বিভূতিভূষণ বন্দ্যোপাধ্যায়ের অশরীরী—গভীর রাতের নিস্তব্ধতায় পুরোনো বাড়ির অন্ধকার বারান্দায় যখন অচেনা ছায়া নড়ে ওঠে, তখন প্রতিটি নিঃশ্বাস ভারী হয়ে আসে।",
+  characteristics: {
+    genderAge: "Adult male suspense narrator (30s–40s)",
+    accent: "Bengali (Classic Suspense Radio Style)",
+    cadence: "Eerie, measured dramatic pauses (~145–165 WPM)",
+    timbre: "Deep atmospheric baritone-mid with dark resonance",
+    emotion: "Ominous, suspenseful, haunting, immersive",
+  },
+};
+
 export const PRESET_VOICE_PROFILES: VoiceProfile[] = [
+  TALHA_MAIN_CHARACTER_PROFILE,
   DEFAULT_VOICE_PROFILE,
   SUSPICIONS_VOICE_PROFILE,
+  BANGLA_HORROR_PROFILE,
 
   // --- CARTOON & ANIME VOICES ---
   {

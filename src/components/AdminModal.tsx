@@ -131,18 +131,18 @@ export default function AdminModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
-      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-2 sm:p-4">
+      <div className="relative w-full max-w-4xl max-h-[94dvh] sm:max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+        <div className="flex items-start sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-200 px-4 sm:px-6 py-3.5 sm:py-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-200">
               <ShieldCheck className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="font-display text-lg font-bold text-slate-900">
+            <div className="min-w-0">
+              <h2 className="font-display text-base sm:text-lg font-bold text-slate-900">
                 Admin Console
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 truncate">
                 Signed in as <span className="font-semibold text-slate-700">@{currentUser.username}</span> ({currentUser.email}) · Full Pro privileges active
               </p>
             </div>
@@ -152,13 +152,13 @@ export default function AdminModal({
             type="button"
             onClick={onClose}
             aria-label="Close admin console"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -241,28 +241,21 @@ export default function AdminModal({
                 No accounts matched your search.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    <tr>
-                      <th className="px-4 py-3">Account</th>
-                      <th className="px-4 py-3">Usage</th>
-                      <th className="px-4 py-3">Plan</th>
-                      <th className="px-4 py-3">Role</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredUsers.map((u) => {
-                      const isPrimaryAdmin = bootstrapAdmins.includes(u.email.toLowerCase());
-                      const isSelf = u.id === currentUser.id;
-                      const isBusy = busyUserId === u.id;
-                      return (
-                        <tr key={u.id} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-slate-900">@{u.username}</span>
+              <>
+                {/* Mobile / Portrait Tablet Cards */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {filteredUsers.map((u) => {
+                    const isPrimaryAdmin = bootstrapAdmins.includes(u.email.toLowerCase());
+                    const isSelf = u.id === currentUser.id;
+                    const isBusy = busyUserId === u.id;
+                    return (
+                      <div key={u.id} className="p-3.5 flex flex-col gap-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-semibold text-slate-900">@{u.username}</span>
                               {u.role === "admin" && (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                                <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
                                   Admin
                                 </span>
                               )}
@@ -270,55 +263,136 @@ export default function AdminModal({
                                 <span className="text-[10px] font-medium text-blue-600">(You)</span>
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-500">{u.email}</div>
-                          </td>
+                            <div className="text-[11px] text-slate-500 truncate">{u.email}</div>
+                          </div>
 
-                          <td className="px-4 py-3 font-mono-num text-[11px] text-slate-600">
-                            <div>{u.generationsUsed} takes · {u.wordsGenerated.toLocaleString()}w</div>
-                            <div className="text-slate-400">{u.customVoicesCount} custom uploads</div>
-                          </td>
+                          <div className="text-right font-mono-num text-[11px] text-slate-500 shrink-0">
+                            <div>{u.generationsUsed} takes</div>
+                            <div>{u.wordsGenerated.toLocaleString()}w</div>
+                          </div>
+                        </div>
 
-                          <td className="px-4 py-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-medium text-slate-500 mb-1">
+                              Plan
+                            </label>
                             <select
                               value={u.planId}
                               disabled={isBusy || u.role === "admin"}
                               onChange={(e) =>
                                 void handlePlanChange(u.id, e.target.value as PlanTier)
                               }
-                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
+                              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
                             >
-                              <option value="free">Free (300w)</option>
+                              <option value="free">Free (300w/day)</option>
                               <option value="standard">Standard (1,000w)</option>
                               <option value="pro">Pro (Unlimited)</option>
                             </select>
-                          </td>
+                          </div>
 
-                          <td className="px-4 py-3">
+                          <div>
+                            <label className="block text-[10px] font-medium text-slate-500 mb-1">
+                              Role
+                            </label>
                             <select
                               value={u.role}
                               disabled={isBusy || isPrimaryAdmin || isSelf}
                               onChange={(e) =>
                                 void handleRoleChange(u.id, e.target.value as UserRole)
                               }
-                              title={
-                                isPrimaryAdmin
-                                  ? "Primary owner admin account"
-                                  : isSelf
-                                    ? "Cannot demote yourself"
-                                    : "Change role"
-                              }
-                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
+                              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
                             >
                               <option value="user">User</option>
                               <option value="admin">Admin</option>
                             </select>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop / Landscape Tablet Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      <tr>
+                        <th className="px-4 py-3">Account</th>
+                        <th className="px-4 py-3">Usage</th>
+                        <th className="px-4 py-3">Plan</th>
+                        <th className="px-4 py-3">Role</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredUsers.map((u) => {
+                        const isPrimaryAdmin = bootstrapAdmins.includes(u.email.toLowerCase());
+                        const isSelf = u.id === currentUser.id;
+                        const isBusy = busyUserId === u.id;
+                        return (
+                          <tr key={u.id} className="hover:bg-slate-50/70">
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-slate-900">@{u.username}</span>
+                                {u.role === "admin" && (
+                                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                                    Admin
+                                  </span>
+                                )}
+                                {isSelf && (
+                                  <span className="text-[10px] font-medium text-blue-600">(You)</span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-slate-500">{u.email}</div>
+                            </td>
+
+                            <td className="px-4 py-3 font-mono-num text-[11px] text-slate-600">
+                              <div>{u.generationsUsed} takes · {u.wordsGenerated.toLocaleString()}w</div>
+                              <div className="text-slate-400">{u.customVoicesCount} custom uploads</div>
+                            </td>
+
+                            <td className="px-4 py-3">
+                              <select
+                                value={u.planId}
+                                disabled={isBusy || u.role === "admin"}
+                                onChange={(e) =>
+                                  void handlePlanChange(u.id, e.target.value as PlanTier)
+                                }
+                                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
+                              >
+                                <option value="free">Free (300w/day)</option>
+                                <option value="standard">Standard (1,000w)</option>
+                                <option value="pro">Pro (Unlimited)</option>
+                              </select>
+                            </td>
+
+                            <td className="px-4 py-3">
+                              <select
+                                value={u.role}
+                                disabled={isBusy || isPrimaryAdmin || isSelf}
+                                onChange={(e) =>
+                                  void handleRoleChange(u.id, e.target.value as UserRole)
+                                }
+                                title={
+                                  isPrimaryAdmin
+                                    ? "Primary owner admin account"
+                                    : isSelf
+                                      ? "Cannot demote yourself"
+                                      : "Change role"
+                                }
+                                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
+                              >
+                                <option value="user">User</option>
+                                <option value="admin">Admin</option>
+                              </select>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>
